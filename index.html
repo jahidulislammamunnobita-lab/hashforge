@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>HashForge — Cyber ASIC Simulator</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://sad.adsgram.ai/js/sad.min.js"></script>
   <style>
     :root { --bg:#050811; --card:rgba(15,23,42,0.78); --card2:rgba(24,35,58,0.9); --accent:#00f0ff; --accent2:#8b5cf6; --gold:#fbbf24; --hot:#f43f5e; --green:#10b981; --text:#f8fafc; --muted:#94a3b8; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; user-select:none; -webkit-tap-highlight-color:transparent; }
@@ -92,7 +93,17 @@
 </head>
 <body>
 <div id="toast" class="toast"></div>
-<div id="offlineModal" class="modal-bg">
+<div id="coolModal" class="modal-bg">
+  <div class="modal-box">
+    <h3>🌡️ Core Cooling System</h3>
+    <p>Vent heat using $FORGE coins, watch a short ad for instant full cooling, or wait for passive cooldown.</p>
+    <button class="btn" id="payCoolBtn" style="width:100%;padding:12px;font-size:13px;margin-bottom:10px;" onclick="payCoolDown()">❄️ Pay 25 $FORGE (-25°C)</button>
+    <button class="btn-outline" style="width:100%;padding:11px;font-size:13px;margin-top:0;border-color:var(--gold);color:var(--gold);" onclick="watchAdCool()">🎬 Watch Ad (Free Full Cool 38°C)</button>
+    <button class="nav-btn" style="width:100%;margin-top:10px;font-size:12px;" onclick="closeCoolModal()">Wait for Passive Cooldown</button>
+  </div>
+</div>
+
+  <div id="offlineModal" class="modal-bg">
   <div class="modal-box">
     <h3>⚡ Rigs Mined While Away!</h3>
     <p id="offlineSub">Your ASIC rigs kept running (up to 3h max).</p>
@@ -168,6 +179,11 @@
   <div id="rigList"></div>
 </div>
 <div id="tab-earn" class="tab-content">
+    <div class="card" style="flex-direction:column;align-items:stretch;border-color:rgba(251,191,36,0.35);">
+    <h4>🎬 Watch Sponsored Ad (+150 $FORGE)</h4>
+    <p>Watch a short sponsor clip to earn instant $FORGE bonus coins.</p>
+    <button class="btn" style="margin-top:10px;background:linear-gradient(90deg,#f59e0b,#fbbf24);" onclick="watchAdReward()">Watch Ad (+150 $FORGE)</button>
+    </div>
   <div class="card" style="flex-direction:column;align-items:stretch;">
     <h4>📅 Daily Check-In Streak (Day <span id="streakDayNum">1</span>)</h4>
     <p>Log in daily to build your streak up to +25,000 $FORGE.</p>
@@ -209,14 +225,20 @@
   <button class="nav-btn" onclick="switchTab('earn', this)"><span>🎁</span>Earn</button>
   <button class="nav-btn" onclick="switchTab('airdrop', this)"><span>🪂</span>Airdrop</button>
 </nav>
-<script>
+  <script>
   var APP_LINK = "https://t.me/HashForgeMiner_bot/HashForge";
   var CHANNEL_URL = "https://t.me/HashForgeOfficial";
   var DAILY_SECRET_CODE = "FORGE2026";
+  var ADSGRAM_BLOCK_ID = "66461";
   var MAX_OFFLINE_SEC = 10800;
 
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
+
+  var AdController = null;
+  if (ADSGRAM_BLOCK_ID && window.Adsgram) {
+    AdController = window.Adsgram.init({ blockId: String(ADSGRAM_BLOCK_ID) });
+  }
 
   var user = tg && tg.initDataUnsafe && tg.initDataUnsafe.user;
   var userId = user ? user.id : "guest";
@@ -258,7 +280,7 @@
 
   var turboUntil = 0;
   var turboCooldownUntil = 0;
-  var overheated = false;
+  var overheated = state.temp >= 95;
   var tickCount = 0;
 
   function isTurbo() { return Date.now() < turboUntil; }
@@ -276,6 +298,7 @@
     return base * (isTurbo() ? 2 : 1);
   }
 
+  function getVentCost() { return 25 + Math.floor(getBaseHps() * 0.5); }
   function getRankInfo(pts) {
     if (pts >= 10000000) return { name: "👑 Diamond Whale", pct: 100 };
     if (pts >= 1000000) return { name: "💎 Platinum Farm", pct: ((pts - 1000000) / 9000000) * 100 };
@@ -299,6 +322,59 @@
     t.innerText = msg; t.style.display = "block";
     setTimeout(function() { t.style.display = "none"; }, 2200);
   }
+
+  function runRewardedAd(onSuccess) {
+    if (AdController) {
+      AdController.show().then(function() { onSuccess(); }).catch(function() { showToast("Ad skipped or unavailable."); });
+    } else {
+      showToast("🎬 Playing sponsor clip (3s)...");
+      setTimeout(function() { onSuccess(); }, 3000);
+    }
+  }
+
+  function coolDown() {
+    if (state.temp <= 40) return showToast("Core is already cool!");
+    var cost = getVentCost();
+    document.getElementById("payCoolBtn").innerText = "❄️ Pay " + cost.toLocaleString() + " $FORGE (-25°C)";
+    document.getElementById("coolModal").style.display = "flex";
+  }
+
+  function closeCoolModal() { document.getElementById("coolModal").style.display = "none"; }
+
+  function payCoolDown() {
+    var cost = getVentCost();
+    if (state.points < cost) return showToast("Need " + cost + " $FORGE or watch an ad!");
+    state.points -= cost;
+    state.temp = Math.max(38, state.temp - 25);
+    if (state.temp < 70) overheated = false;
+    closeCoolModal();
+    logHash("PAID VENT -" + cost + " $FORGE");
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+    showToast("❄️ Cooled to " + Math.round(state.temp) + "°C (-" + cost + " $FORGE)");
+    save(); updateUI();
+  }
+
+  function watchAdCool() {
+    closeCoolModal();
+    runRewardedAd(function() {
+      state.temp = 38; overheated = false;
+      logHash("AD CRYO RESET -> 38C");
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      showToast("❄️ Full Cooldown to 38°C Unlocked!");
+      save(); updateUI();
+    });
+  }
+
+  function watchAdReward() {
+    runRewardedAd(function() {
+      state.points += 150;
+      logHash("AD REWARD +150 $FORGE");
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      showToast("🎉 Earned +150 $FORGE!");
+      save(); updateUI();
+    });
+  }
+
   var pendingOffline = 0;
   function checkOffline() {
     var hps = getBaseHps();
@@ -365,15 +441,16 @@
 
     var tPct = Math.min(100, Math.max(0, ((state.temp - 30) / 65) * 100));
     document.getElementById("tempBar").style.width = tPct + "%";
-    var status = overheated ? "OVERHEATED!" : (state.temp > 75 ? "Hot" : "Optimal");
+    var status = overheated ? "LOCKED — COOLING" : (state.temp > 75 ? "Hot" : "Optimal");
     document.getElementById("tempText").innerText = Math.round(state.temp) + "°C (" + status + ")";
-
+  }
+  function updateCoreStatus() {
     var core = document.getElementById("tapCore");
     var tBtn = document.getElementById("turboBtn");
     if (overheated) {
       core.className = "core-btn hot";
-      document.getElementById("coreTitle").innerText = "COOLING DOWN";
-      document.getElementById("coreSub").innerText = "TAP VENT HEAT";
+      document.getElementById("coreTitle").innerText = "OVERHEATED";
+      document.getElementById("coreSub").innerText = "COOL OR WAIT";
     } else if (isTurbo()) {
       core.className = "core-btn turbo";
       document.getElementById("coreTitle").innerText = "2X TURBO";
@@ -392,6 +469,7 @@
       }
     }
   }
+
   function activateTurbo() {
     if (isTurbo()) return;
     if (Date.now() < turboCooldownUntil) return showToast("Turbo recharging...");
@@ -400,18 +478,8 @@
     logHash("2X TURBO ENGAGED");
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
     showToast("🔥 2X HASHPOWER FOR 15s!");
-    updateUI();
+    updateUI(); updateCoreStatus();
   }
-
-  function coolDown() {
-    state.temp = Math.max(35, state.temp - 22);
-    if (state.temp < 70) overheated = false;
-    logHash("CRYO VENT -> " + Math.round(state.temp) + "C");
-    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
-    showToast("❄️ Core vented to " + Math.round(state.temp) + "°C!");
-    updateUI();
-  }
-
   function renderRigs() {
     var list = document.getElementById("rigList");
     list.innerHTML = "";
@@ -431,56 +499,42 @@
     if (state.points < cost) return showToast("Not enough $FORGE!");
     state.points -= cost;
     state.rigs[idx] = (state.rigs[idx] || 0) + 1;
-    if (rigCatalog[idx].type === "power") {
-      state.maxEnergy += 100;
-      state.energy = state.maxEnergy;
-    }
+    if (rigCatalog[idx].type === "power") { state.maxEnergy += 100; state.energy = state.maxEnergy; }
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
     save(); renderRigs(); updateUI();
   }
 
   document.getElementById("tapCore").addEventListener("pointerdown", function(e) {
-    if (overheated) return showToast("Core overheated! Tap Vent Heat ❄️");
+    if (overheated) { coolDown(); return; }
     if (state.energy < 1) return showToast("Out of power! Wait to recharge.");
     state.energy -= 1;
     var gain = getTapVal();
     state.points += gain;
-    var heatGain = Math.max(0.35, 1.4 - ((state.rigs[6] || 0) * 0.14));
+    var heatGain = Math.max(0.45, 1.6 - ((state.rigs[6] || 0) * 0.14));
     state.temp = Math.min(95, state.temp + heatGain);
-    if (state.temp >= 95) {
-      overheated = true;
-      showToast("🌡️ THERMAL THROTTLE! Tap Vent Heat!");
-    }
+    if (state.temp >= 95) { overheated = true; showToast("🌡️ OVERHEATED! Cool with $FORGE, Ad, or Wait!"); }
     advanceBlock(1);
     logHash("SHARE ACCEPTED +" + gain);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
-    var rip = document.createElement("div");
-    rip.className = "ripple";
+    var rip = document.createElement("div"); rip.className = "ripple";
     document.getElementById("reactorWrap").appendChild(rip);
     setTimeout(function() { rip.remove(); }, 550);
-    var floater = document.createElement("div");
-    floater.className = "float-num";
-    floater.innerText = "+" + gain;
-    floater.style.left = (e.clientX - 10) + "px";
-    floater.style.top = (e.clientY - 20) + "px";
+    var floater = document.createElement("div"); floater.className = "float-num"; floater.innerText = "+" + gain;
+    floater.style.left = (e.clientX - 10) + "px"; floater.style.top = (e.clientY - 20) + "px";
     document.body.appendChild(floater);
     setTimeout(function() { floater.remove(); }, 750);
-    updateUI();
+    updateUI(); updateCoreStatus();
   });
-
   var dailyRewards = new Array(100, 250, 500, 900, 1400, 2000, 3500);
   function renderStreak() {
     var today = new Date().toDateString();
     var claimedToday = state.lastDaily === today;
     var currentIdx = state.streak % 7;
     document.getElementById("streakDayNum").innerText = (state.streak + (claimedToday ? 0 : 1));
-    var grid = document.getElementById("streakGrid");
-    grid.innerHTML = "";
+    var grid = document.getElementById("streakGrid"); grid.innerHTML = "";
     for (var d = 0; d < 7; d++) {
       var pill = document.createElement("div");
-      var cls = "day-pill";
-      if (d < currentIdx || (claimedToday && d === currentIdx)) cls += " done";
-      else if (!claimedToday && d === currentIdx) cls += " today";
+      var cls = "day-pill" + ((d < currentIdx || (claimedToday && d === currentIdx)) ? " done" : (!claimedToday && d === currentIdx ? " today" : ""));
       pill.className = cls;
       var label = dailyRewards[d] >= 1000 ? (dailyRewards[d]/1000).toFixed(1) + "k" : dailyRewards[d];
       pill.innerHTML = "D" + (d + 1) + "<br><b>" + label + "</b>";
@@ -495,12 +549,9 @@
     var today = new Date().toDateString();
     if (state.lastDaily === today) return;
     var reward = dailyRewards[state.streak % 7];
-    state.points += reward;
-    state.streak += 1;
-    state.lastDaily = today;
+    state.points += reward; state.streak += 1; state.lastDaily = today;
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-    save(); renderStreak(); updateUI();
-    showToast("📅 Daily Reward: +" + reward.toLocaleString() + " $FORGE!");
+    save(); renderStreak(); updateUI(); showToast("📅 Daily Reward: +" + reward.toLocaleString() + " $FORGE!");
   }
 
   function inviteFriend() {
@@ -508,17 +559,14 @@
     var text = encodeURIComponent("⛏️ Join me on HashForge! Solve blocks & mine $FORGE before the TON token launch!");
     var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + text;
     if (tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, "_blank");
-    state.points += 500; state.invites += 1;
-    save(); updateUI();
-    showToast("+500 $FORGE Invite Bonus!");
+    state.points += 500; state.invites += 1; save(); updateUI(); showToast("+500 $FORGE Invite Bonus!");
   }
 
   function claimChannel() {
     if (state.channelClaimed) return;
     if (tg) tg.openTelegramLink(CHANNEL_URL); else window.open(CHANNEL_URL, "_blank");
     state.channelClaimed = true; state.points += 300;
-    var b = document.getElementById("channelBtn");
-    b.innerText = "Claimed ✅"; b.disabled = true;
+    var b = document.getElementById("channelBtn"); b.innerText = "Claimed ✅"; b.disabled = true;
     save(); updateUI(); showToast("+300 $FORGE Claimed!");
   }
 
@@ -526,10 +574,8 @@
     var val = document.getElementById("secretInput").value.trim().toUpperCase();
     if (!val) return;
     if (state.usedCodes.includes(val)) return showToast("Code already used!");
-    if (val === DAILY_SECRET_CODE) {
-      state.usedCodes.push(val); state.points += 500;
-      save(); updateUI(); showToast("🎉 +500 $FORGE Unlocked!");
-    } else { showToast("Invalid code! Check @HashForgeOfficial."); }
+    if (val === DAILY_SECRET_CODE) { state.usedCodes.push(val); state.points += 500; save(); updateUI(); showToast("🎉 +500 $FORGE Unlocked!"); }
+    else { showToast("Invalid code! Check @HashForgeOfficial."); }
   }
 
   function saveWallet() {
@@ -541,33 +587,24 @@
   function switchTab(tab, btn) {
     document.querySelectorAll(".tab-content").forEach(function(el) { el.classList.remove("active"); });
     document.querySelectorAll(".nav-btn").forEach(function(el) { el.classList.remove("active"); });
-    document.getElementById("tab-" + tab).classList.add("active");
-    btn.classList.add("active");
-    if (tab === "rigs") renderRigs();
-    if (tab === "earn") renderStreak();
+    document.getElementById("tab-" + tab).classList.add("active"); btn.classList.add("active");
+    if (tab === "rigs") renderRigs(); if (tab === "earn") renderStreak();
   }
 
   setInterval(function() {
-    tickCount += 1;
-    var hps = getHps();
-    if (hps > 0) {
-      state.points += (hps * 0.25);
-      advanceBlock(Math.max(1, Math.ceil(hps / 40)));
+    tickCount += 1; var hps = getHps();
+    if (hps > 0 && !overheated) {
+      state.points += (hps * 0.25); advanceBlock(Math.max(1, Math.ceil(hps / 40)));
       if (Math.random() < 0.35) logHash("POOL +" + (hps * 0.25).toFixed(2) + " $FORGE/s");
     }
-    if (tickCount % 2 === 0 && state.energy < state.maxEnergy) {
-      state.energy = Math.min(state.maxEnergy, state.energy + 1);
-    }
-    var coolRate = 1.6 + ((state.rigs[6] || 0) * 1.0);
+    if (tickCount % 2 === 0 && state.energy < state.maxEnergy) state.energy = Math.min(state.maxEnergy, state.energy + 1);
+    var coolRate = 1.1 + ((state.rigs[6] || 0) * 0.7);
     if (state.temp > 38) state.temp = Math.max(38, state.temp - coolRate);
-    if (overheated && state.temp <= 65) overheated = false;
-    save(); updateUI();
+    if (overheated && state.temp <= 55) { overheated = false; showToast("✅ Core cooled down! Mining resumed."); }
+    save(); updateUI(); updateCoreStatus();
   }, 1000);
 
-  checkOffline();
-  renderRigs();
-  renderStreak();
-  updateUI();
+  checkOffline(); renderRigs(); renderStreak(); updateUI(); updateCoreStatus();
 </script>
 </body>
 </html>
