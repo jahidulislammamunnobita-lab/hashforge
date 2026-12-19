@@ -82,7 +82,7 @@
     .nav-btn { background:none; border:none; color:var(--muted); font-size:10px; font-weight:700; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; padding:6px 14px; border-radius:12px; transition:all 0.2s; }
     .nav-btn.active { color:var(--accent); background:rgba(0,240,255,0.1); }
     .nav-btn span { font-size:19px; }
-    .toast { position:fixed; top:64px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#050811; padding:8px 18px; border-radius:20px; font-size:12px; font-weight:900; display:none; z-index:99; box-shadow:0 6px 24px rgba(0,240,255,0.45); white-space:nowrap; }
+    .toast { position:fixed; top:168px; left:50%; transform:translateX(-50%); background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#050811; padding:8px 18px; border-radius:20px; font-size:12px; font-weight:900; display:none; z-index:99; box-shadow:0 6px 24px rgba(0,240,255,0.45); white-space:nowrap; }
     .modal-bg { position:fixed; inset:0; background:rgba(5,8,17,0.88); backdrop-filter:blur(6px); display:none; align-items:center; justify-content:center; padding:20px; z-index:100; }
     .modal-box { background:var(--card2); border:2px solid var(--accent); border-radius:20px; padding:24px; max-width:340px; width:100%; text-align:center; box-shadow:0 0 45px rgba(0,240,255,0.3); }
     .modal-box h3 { font-size:18px; margin-bottom:6px; }
@@ -225,11 +225,10 @@
     document.getElementById("avatarInitial").innerText = user.first_name.charAt(0).toUpperCase();
   }
 
-  var state = JSON.parse(localStorage.getItem("hf_save_" + userId)) || {};
+  var state = JSON.parse(localStorage.getItem("hf_v32_" + userId)) || {};
   state.points = state.points || 0;
-  state.energy = typeof state.energy === "number" ? state.energy : 500;
-  state.maxEnergy = state.maxEnergy || 500;
-  state.tapPower = state.tapPower || 1;
+  state.energy = typeof state.energy === "number" ? state.energy : 300;
+  state.maxEnergy = state.maxEnergy || 300;
   if (!Array.isArray(state.rigs) || state.rigs.length < 7) state.rigs = new Array(7).fill(0);
   state.channelClaimed = !!state.channelClaimed;
   if (!Array.isArray(state.usedCodes)) state.usedCodes = new Array();
@@ -248,18 +247,19 @@
   }
 
   var rigCatalog = new Array(
-    { name: "USB Stick Miner", baseCost: 50, hps: 1, type: "rig", icon: "🔌" },
-    { name: "Mini NerdMiner ESP32", baseCost: 250, hps: 5, type: "rig", icon: "📟" },
-    { name: "Bitaxe Gamma ASIC", baseCost: 1200, hps: 25, type: "rig", icon: "⚙️" },
-    { name: "Hydro-Cooled S21 Rack", baseCost: 6000, hps: 140, type: "rig", icon: "❄️" },
-    { name: "Quantum Mining Farm", baseCost: 30000, hps: 800, type: "rig", icon: "⚛️" },
-    { name: "Power Bank (+250 Power)", baseCost: 200, hps: 0, type: "power", icon: "🔋" },
-    { name: "Cryo Heatsink (-25% Heat)", baseCost: 300, hps: 0, type: "cool", icon: "🧊" }
+    { name: "USB Stick Miner", baseCost: 150, hps: 1, type: "rig", icon: "🔌" },
+    { name: "Mini NerdMiner ESP32", baseCost: 1200, hps: 4, type: "rig", icon: "📟" },
+    { name: "Bitaxe Gamma ASIC", baseCost: 8500, hps: 18, type: "rig", icon: "⚙️" },
+    { name: "Hydro-Cooled S21 Rack", baseCost: 65000, hps: 95, type: "rig", icon: "❄️" },
+    { name: "Quantum Mining Farm", baseCost: 500000, hps: 520, type: "rig", icon: "⚛️" },
+    { name: "Power Bank (+100 Power)", baseCost: 600, hps: 0, type: "power", icon: "🔋" },
+    { name: "Cryo Heatsink (-20% Heat)", baseCost: 900, hps: 0, type: "cool", icon: "🧊" }
   );
 
   var turboUntil = 0;
   var turboCooldownUntil = 0;
   var overheated = false;
+  var tickCount = 0;
 
   function isTurbo() { return Date.now() < turboUntil; }
 
@@ -272,16 +272,16 @@
   function getHps() { return getBaseHps() * (isTurbo() ? 2 : 1); }
 
   function getTapVal() {
-    var base = 1 + (state.rigs[5] || 0) + Math.floor(getBaseHps() * 0.05);
+    var base = 1 + Math.floor((state.rigs[0] || 0) * 0.5) + Math.floor(getBaseHps() * 0.02);
     return base * (isTurbo() ? 2 : 1);
   }
 
   function getRankInfo(pts) {
-    if (pts >= 1000000) return { name: "👑 Diamond Whale", pct: 100 };
-    if (pts >= 250000) return { name: "💎 Platinum Farm", pct: ((pts - 250000) / 750000) * 100 };
-    if (pts >= 50000) return { name: "🥇 Gold Validator", pct: ((pts - 50000) / 200000) * 100 };
-    if (pts >= 5000) return { name: "🥈 Silver Operator", pct: ((pts - 5000) / 45000) * 100 };
-    return { name: "🥉 Bronze Miner", pct: (pts / 5000) * 100 };
+    if (pts >= 10000000) return { name: "👑 Diamond Whale", pct: 100 };
+    if (pts >= 1000000) return { name: "💎 Platinum Farm", pct: ((pts - 1000000) / 9000000) * 100 };
+    if (pts >= 100000) return { name: "🥇 Gold Validator", pct: ((pts - 100000) / 900000) * 100 };
+    if (pts >= 10000) return { name: "🥈 Silver Operator", pct: ((pts - 10000) / 90000) * 100 };
+    return { name: "🥉 Bronze Miner", pct: (pts / 10000) * 100 };
   }
 
   function logHash(tag) {
@@ -291,7 +291,7 @@
 
   function save() {
     state.lastSeen = Date.now();
-    localStorage.setItem("hf_save_" + userId, JSON.stringify(state));
+    localStorage.setItem("hf_v32_" + userId, JSON.stringify(state));
   }
 
   function showToast(msg) {
@@ -304,15 +304,17 @@
     var hps = getBaseHps();
     if (!state.lastSeen || hps <= 0) { save(); return; }
     var elapsedSec = Math.floor((Date.now() - state.lastSeen) / 1000);
-    if (elapsedSec >= 30) {
+    if (elapsedSec >= 60) {
       var cappedSec = Math.min(elapsedSec, MAX_OFFLINE_SEC);
-      pendingOffline = cappedSec * hps;
-      var mins = Math.floor(cappedSec / 60);
-      var hrs = Math.floor(mins / 60);
-      var timeLabel = hrs > 0 ? (hrs + "h " + (mins % 60) + "m") : (mins + "m");
-      document.getElementById("offlineSub").innerText = "Your rigs mined for " + timeLabel + " while away (3h cap).";
-      document.getElementById("offlineAmt").innerText = "+" + pendingOffline.toLocaleString() + " $FORGE";
-      document.getElementById("offlineModal").style.display = "flex";
+      pendingOffline = Math.floor(cappedSec * hps * 0.15);
+      if (pendingOffline > 0) {
+        var mins = Math.floor(cappedSec / 60);
+        var hrs = Math.floor(mins / 60);
+        var timeLabel = hrs > 0 ? (hrs + "h " + (mins % 60) + "m") : (mins + "m");
+        document.getElementById("offlineSub").innerText = "Idle rigs mined for " + timeLabel + " (3h cap).";
+        document.getElementById("offlineAmt").innerText = "+" + pendingOffline.toLocaleString() + " $FORGE";
+        document.getElementById("offlineModal").style.display = "flex";
+      }
     }
     save();
   }
@@ -329,12 +331,12 @@
   }
 
   function advanceBlock(work) {
-    var blockTarget = 100 + (state.blocksFound * 25);
+    var blockTarget = 600 + (state.blocksFound * 300);
     state.blockProg += work;
     if (state.blockProg >= blockTarget) {
       state.blockProg = 0;
       state.blocksFound += 1;
-      var reward = 250 + (getBaseHps() * 10);
+      var reward = 150 + (getBaseHps() * 2) + (state.blocksFound * 25);
       state.points += reward;
       logHash("BLOCK #" + (850000 + state.blocksFound) + " SOLVED");
       if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -347,13 +349,13 @@
     document.getElementById("hashRateDisplay").innerText = getHps().toLocaleString() + " H/s";
     var rInfo = getRankInfo(state.points);
     document.getElementById("rankDisplay").innerText = rInfo.name;
-    document.getElementById("rankProgFill").style.width = Math.min(100, Math.max(4, rInfo.pct)) + "%";
+    document.getElementById("rankProgFill").style.width = Math.min(100, Math.max(3, rInfo.pct)) + "%";
     document.getElementById("tapStat").innerText = "+" + getTapVal();
     document.getElementById("blocksStat").innerText = state.blocksFound;
     document.getElementById("refStat").innerText = state.invites;
 
-    var blockTarget = 100 + (state.blocksFound * 25);
-    var blockReward = 250 + (getBaseHps() * 10);
+    var blockTarget = 600 + (state.blocksFound * 300);
+    var blockReward = 150 + (getBaseHps() * 2) + ((state.blocksFound + 1) * 25);
     document.getElementById("blockNumLabel").innerText = "⛏️ Pool Block #" + (850001 + state.blocksFound).toLocaleString();
     document.getElementById("blockRewardLabel").innerText = "Reward: +" + blockReward.toLocaleString() + " $FORGE";
     document.getElementById("blockBar").style.width = Math.min(100, (state.blockProg / blockTarget) * 100) + "%";
@@ -393,16 +395,16 @@
   function activateTurbo() {
     if (isTurbo()) return;
     if (Date.now() < turboCooldownUntil) return showToast("Turbo recharging...");
-    turboUntil = Date.now() + 20000;
-    turboCooldownUntil = Date.now() + 60000;
+    turboUntil = Date.now() + 15000;
+    turboCooldownUntil = Date.now() + 90000;
     logHash("2X TURBO ENGAGED");
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
-    showToast("🔥 2X HASHPOWER ACTIVATED FOR 20s!");
+    showToast("🔥 2X HASHPOWER FOR 15s!");
     updateUI();
   }
 
   function coolDown() {
-    state.temp = Math.max(35, state.temp - 25);
+    state.temp = Math.max(35, state.temp - 22);
     if (state.temp < 70) overheated = false;
     logHash("CRYO VENT -> " + Math.round(state.temp) + "C");
     if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
@@ -416,8 +418,8 @@
     for (var idx = 0; idx < rigCatalog.length; idx++) {
       var rig = rigCatalog[idx];
       var lvl = state.rigs[idx] || 0;
-      var cost = Math.floor(rig.baseCost * Math.pow(1.48, lvl));
-      var desc = rig.type === "rig" ? ("+" + rig.hps + " H/s") : (rig.type === "power" ? "+250 Max Power" : "-25% Heat Buildup");
+      var cost = Math.floor(rig.baseCost * Math.pow(1.65, lvl));
+      var desc = rig.type === "rig" ? ("+" + rig.hps + " H/s") : (rig.type === "power" ? "+100 Max Power" : "-20% Heat Buildup");
       var div = document.createElement("div");
       div.className = "card";
       div.innerHTML = '<div class="rig-left"><div class="rig-icon-box">' + rig.icon + '</div><div class="card-info"><h4>' + rig.name + ' <span style="color:var(--accent)">Lv.' + lvl + '</span></h4><p>' + desc + ' • ' + cost.toLocaleString() + ' $FORGE</p></div></div><button class="btn" onclick="buyRig(' + idx + ',' + cost + ')">Upgrade</button>';
@@ -430,7 +432,7 @@
     state.points -= cost;
     state.rigs[idx] = (state.rigs[idx] || 0) + 1;
     if (rigCatalog[idx].type === "power") {
-      state.maxEnergy += 250;
+      state.maxEnergy += 100;
       state.energy = state.maxEnergy;
     }
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
@@ -443,7 +445,7 @@
     state.energy -= 1;
     var gain = getTapVal();
     state.points += gain;
-    var heatGain = Math.max(0.3, 1.3 - ((state.rigs[6] || 0) * 0.15));
+    var heatGain = Math.max(0.35, 1.4 - ((state.rigs[6] || 0) * 0.14));
     state.temp = Math.min(95, state.temp + heatGain);
     if (state.temp >= 95) {
       overheated = true;
@@ -466,7 +468,7 @@
     updateUI();
   });
 
-  var dailyRewards = new Array(500, 1000, 2000, 4000, 7500, 12000, 25000);
+  var dailyRewards = new Array(100, 250, 500, 900, 1400, 2000, 3500);
   function renderStreak() {
     var today = new Date().toDateString();
     var claimedToday = state.lastDaily === today;
@@ -480,7 +482,7 @@
       if (d < currentIdx || (claimedToday && d === currentIdx)) cls += " done";
       else if (!claimedToday && d === currentIdx) cls += " today";
       pill.className = cls;
-      var label = dailyRewards[d] >= 1000 ? (dailyRewards[d]/1000) + "k" : dailyRewards[d];
+      var label = dailyRewards[d] >= 1000 ? (dailyRewards[d]/1000).toFixed(1) + "k" : dailyRewards[d];
       pill.innerHTML = "D" + (d + 1) + "<br><b>" + label + "</b>";
       grid.appendChild(pill);
     }
@@ -506,18 +508,18 @@
     var text = encodeURIComponent("⛏️ Join me on HashForge! Solve blocks & mine $FORGE before the TON token launch!");
     var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + text;
     if (tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, "_blank");
-    state.points += 2500; state.invites += 1;
+    state.points += 500; state.invites += 1;
     save(); updateUI();
-    showToast("+2,500 $FORGE Invite Bonus!");
+    showToast("+500 $FORGE Invite Bonus!");
   }
 
   function claimChannel() {
     if (state.channelClaimed) return;
     if (tg) tg.openTelegramLink(CHANNEL_URL); else window.open(CHANNEL_URL, "_blank");
-    state.channelClaimed = true; state.points += 1500;
+    state.channelClaimed = true; state.points += 300;
     var b = document.getElementById("channelBtn");
     b.innerText = "Claimed ✅"; b.disabled = true;
-    save(); updateUI(); showToast("+1,500 $FORGE Claimed!");
+    save(); updateUI(); showToast("+300 $FORGE Claimed!");
   }
 
   function redeemCode() {
@@ -525,8 +527,8 @@
     if (!val) return;
     if (state.usedCodes.includes(val)) return showToast("Code already used!");
     if (val === DAILY_SECRET_CODE) {
-      state.usedCodes.push(val); state.points += 3000;
-      save(); updateUI(); showToast("🎉 +3,000 $FORGE Unlocked!");
+      state.usedCodes.push(val); state.points += 500;
+      save(); updateUI(); showToast("🎉 +500 $FORGE Unlocked!");
     } else { showToast("Invalid code! Check @HashForgeOfficial."); }
   }
 
@@ -546,14 +548,17 @@
   }
 
   setInterval(function() {
+    tickCount += 1;
     var hps = getHps();
     if (hps > 0) {
-      state.points += hps;
-      advanceBlock(Math.max(1, Math.ceil(hps / 5)));
-      if (Math.random() < 0.45) logHash("POOL +" + hps + " H/s");
+      state.points += (hps * 0.25);
+      advanceBlock(Math.max(1, Math.ceil(hps / 40)));
+      if (Math.random() < 0.35) logHash("POOL +" + (hps * 0.25).toFixed(2) + " $FORGE/s");
     }
-    if (state.energy < state.maxEnergy) state.energy = Math.min(state.maxEnergy, state.energy + 3);
-    var coolRate = 2 + ((state.rigs[6] || 0) * 1.2);
+    if (tickCount % 2 === 0 && state.energy < state.maxEnergy) {
+      state.energy = Math.min(state.maxEnergy, state.energy + 1);
+    }
+    var coolRate = 1.6 + ((state.rigs[6] || 0) * 1.0);
     if (state.temp > 38) state.temp = Math.max(38, state.temp - coolRate);
     if (overheated && state.temp <= 65) overheated = false;
     save(); updateUI();
