@@ -3,82 +3,152 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>HashForge — Mine $FORGE</title>
+  <title>HashForge — ASIC Mining Simulator</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    :root { --bg:#0b0f19; --card:#131a2a; --accent:#00f0ff; --accent2:#7b61ff; --gold:#ffb800; --text:#f1f5f9; --muted:#94a3b8; }
+    :root { --bg:#080c14; --card:#111827; --card2:#182234; --accent:#00f0ff; --accent2:#7b61ff; --gold:#ffb800; --hot:#ff4d4d; --green:#10b981; --text:#f8fafc; --muted:#94a3b8; }
     * { box-sizing:border-box; margin:0; padding:0; font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif; user-select:none; -webkit-tap-highlight-color:transparent; }
-    body { background:var(--bg); color:var(--text); min-height:100vh; display:flex; flex-direction:column; padding-bottom:76px; }
-    header { padding:14px 16px; display:flex; justify-content:space-between; align-items:center; background:rgba(19,26,42,0.9); border-bottom:1px solid #1e293b; }
-    .user-badge { font-size:14px; font-weight:600; color:var(--accent); }
-    .rate-pill { background:#1e293b; padding:5px 10px; border-radius:20px; font-size:12px; color:var(--gold); font-weight:700; }
-    .balance-box { text-align:center; padding:20px 16px 10px; }
-    .balance-label { font-size:12px; color:var(--muted); letter-spacing:1px; text-transform:uppercase; }
-    .balance-val { font-size:38px; font-weight:800; margin:4px 0; background:linear-gradient(90deg,#fff,var(--accent)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
-    .tab-content { display:none; padding:12px 16px; flex:1; }
+    body { background:radial-gradient(circle at top,#111b30 0%,#080c14 65%); color:var(--text); min-height:100vh; display:flex; flex-direction:column; padding-bottom:78px; }
+    header { padding:12px 16px; display:flex; justify-content:space-between; align-items:center; background:rgba(17,24,39,0.92); border-bottom:1px solid #1e293b; }
+    .user-wrap { display:flex; flex-direction:column; gap:2px; }
+    .user-badge { font-size:14px; font-weight:700; color:#fff; }
+    .rank-tag { font-size:11px; font-weight:700; color:var(--gold); text-transform:uppercase; letter-spacing:0.6px; }
+    .rate-pill { background:#1e293b; border:1px solid rgba(0,240,255,0.25); padding:6px 11px; border-radius:20px; font-size:12px; color:var(--accent); font-weight:800; }
+    .balance-box { text-align:center; padding:14px 16px 6px; }
+    .balance-label { font-size:11px; color:var(--muted); letter-spacing:1.2px; text-transform:uppercase; }
+    .balance-val { font-size:38px; font-weight:900; margin:2px 0; background:linear-gradient(90deg,#ffffff 20%,var(--accent) 80%); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+    .sub-stats { display:flex; justify-content:center; gap:14px; font-size:11px; color:var(--muted); margin-top:2px; }
+    .sub-stats b { color:var(--text); }
+    .tab-content { display:none; padding:10px 16px; flex:1; }
     .tab-content.active { display:block; }
-    .tap-zone { display:flex; flex-direction:column; align-items:center; justify-content:center; margin:18px 0; position:relative; }
-    .core-btn { width:200px; height:200px; border-radius:50%; background:radial-gradient(circle at 30% 30%,#1e293b,#090d16); border:4px solid var(--accent); box-shadow:0 0 35px rgba(0,240,255,0.35),inset 0 0 25px rgba(123,97,255,0.4); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; transition:transform 0.08s ease; }
-    .core-btn:active { transform:scale(0.94); }
-    .core-icon { font-size:54px; }
-    .core-text { font-size:13px; font-weight:700; color:var(--accent); margin-top:6px; letter-spacing:1px; }
-    .energy-wrap { width:100%; max-width:320px; margin-top:22px; }
-    .energy-top { display:flex; justify-content:space-between; font-size:12px; color:var(--muted); margin-bottom:6px; }
-    .bar-bg { width:100%; height:10px; background:#1e293b; border-radius:10px; overflow:hidden; }
-    .bar-fill { height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); width:100%; transition:width 0.2s; }
-    .card { background:var(--card); border:1px solid #1e293b; border-radius:14px; padding:14px; margin-bottom:12px; display:flex; justify-content:space-between; align-items:center; }
-    .card-info h4 { font-size:15px; margin-bottom:4px; }
-    .card-info p { font-size:12px; color:var(--muted); }
-    .btn { background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#050811; border:none; padding:9px 14px; border-radius:10px; font-weight:700; font-size:13px; cursor:pointer; }
+    .block-card { background:var(--card); border:1px solid #1e293b; border-radius:12px; padding:10px 12px; margin-bottom:12px; }
+    .block-top { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-bottom:6px; font-weight:600; }
+    .block-top span:last-child { color:var(--green); }
+    .bar-bg { width:100%; height:8px; background:#1e293b; border-radius:10px; overflow:hidden; }
+    .bar-fill { height:100%; background:linear-gradient(90deg,var(--accent2),var(--accent)); width:0%; transition:width 0.2s; }
+    .tap-zone { display:flex; flex-direction:column; align-items:center; justify-content:center; margin:8px 0; position:relative; }
+    .core-btn { width:186px; height:186px; border-radius:50%; background:radial-gradient(circle at 30% 30%,#1e293b,#070b12); border:4px solid var(--accent); box-shadow:0 0 35px rgba(0,240,255,0.3),inset 0 0 25px rgba(123,97,255,0.45); display:flex; flex-direction:column; align-items:center; justify-content:center; cursor:pointer; transition:transform 0.07s ease,border-color 0.2s,box-shadow 0.2s; }
+    .core-btn.turbo { border-color:var(--gold); box-shadow:0 0 45px rgba(255,184,0,0.55),inset 0 0 30px rgba(255,77,77,0.45); }
+    .core-btn.hot { border-color:var(--hot); box-shadow:0 0 40px rgba(255,77,77,0.5); }
+    .core-btn:active { transform:scale(0.93); }
+    .core-icon { font-size:48px; }
+    .core-text { font-size:12px; font-weight:800; color:var(--accent); margin-top:5px; letter-spacing:1px; }
+    .core-sub { font-size:10px; color:var(--muted); margin-top:2px; }
+    .action-row { display:flex; gap:10px; width:100%; max-width:340px; margin-top:14px; }
+    .action-btn { flex:1; background:var(--card2); border:1px solid #2b3952; color:#fff; padding:9px 8px; border-radius:11px; font-size:12px; font-weight:700; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:5px; }
+    .action-btn.active-boost { border-color:var(--gold); color:var(--gold); background:rgba(255,184,0,0.12); }
+    .gauges { width:100%; max-width:340px; margin-top:12px; display:flex; flex-direction:column; gap:9px; }
+    .g-row { display:flex; flex-direction:column; gap:4px; }
+    .g-top { display:flex; justify-content:space-between; font-size:11px; color:var(--muted); font-weight:600; }
+    .temp-fill { height:100%; background:linear-gradient(90deg,#10b981,#ffb800,#ff4d4d); width:20%; transition:width 0.2s; }
+    .card { background:var(--card); border:1px solid #1e293b; border-radius:14px; padding:13px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; }
+    .card-info h4 { font-size:14px; margin-bottom:3px; }
+    .card-info p { font-size:11px; color:var(--muted); }
+    .btn { background:linear-gradient(90deg,var(--accent2),var(--accent)); color:#050811; border:none; padding:9px 13px; border-radius:10px; font-weight:800; font-size:12px; cursor:pointer; white-space:nowrap; }
     .btn:disabled { opacity:0.4; cursor:not-allowed; }
-    .btn-outline { background:transparent; border:1px solid var(--accent); color:var(--accent); padding:9px 14px; border-radius:10px; font-weight:700; font-size:13px; width:100%; margin-top:8px; cursor:pointer; }
-    input.field { width:100%; padding:11px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:13px; margin-top:8px; }
-    .float-num { position:fixed; color:var(--accent); font-weight:800; font-size:20px; pointer-events:none; animation:floatUp 0.8s ease-out forwards; }
-    @keyframes floatUp { 0% { opacity:1; transform:translateY(0); } 100% { opacity:0; transform:translateY(-60px); } }
-    nav { position:fixed; bottom:0; left:0; right:0; height:66px; background:#0f1523; border-top:1px solid #1e293b; display:flex; justify-content:space-around; align-items:center; z-index:50; }
-    .nav-btn { background:none; border:none; color:var(--muted); font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:4px; cursor:pointer; padding:8px 14px; }
+    .btn-outline { background:transparent; border:1px solid var(--accent); color:var(--accent); padding:9px 14px; border-radius:10px; font-weight:700; font-size:12px; width:100%; margin-top:8px; cursor:pointer; }
+    input.field { width:100%; padding:10px; border-radius:10px; border:1px solid #334155; background:#0f172a; color:#fff; font-size:13px; margin-top:8px; }
+    .streak-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:5px; margin-top:10px; }
+    .day-pill { background:#0f172a; border:1px solid #263349; border-radius:8px; padding:6px 2px; text-align:center; font-size:10px; color:var(--muted); }
+    .day-pill.done { border-color:var(--green); color:var(--green); background:rgba(16,185,129,0.1); }
+    .day-pill.today { border-color:var(--gold); color:var(--gold); font-weight:800; }
+    .float-num { position:fixed; color:var(--accent); font-weight:900; font-size:19px; pointer-events:none; animation:floatUp 0.75s ease-out forwards; z-index:80; }
+    @keyframes floatUp { 0% { opacity:1; transform:translateY(0) scale(1); } 100% { opacity:0; transform:translateY(-65px) scale(1.15); } }
+    nav { position:fixed; bottom:0; left:0; right:0; height:66px; background:#0c1220; border-top:1px solid #1e293b; display:flex; justify-content:space-around; align-items:center; z-index:50; }
+    .nav-btn { background:none; border:none; color:var(--muted); font-size:11px; font-weight:600; display:flex; flex-direction:column; align-items:center; gap:3px; cursor:pointer; padding:8px 14px; }
     .nav-btn.active { color:var(--accent); }
     .nav-btn span { font-size:20px; }
-    .toast { position:fixed; top:65px; left:50%; transform:translateX(-50%); background:var(--accent); color:#050811; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:700; display:none; z-index:99; }
+    .toast { position:fixed; top:62px; left:50%; transform:translateX(-50%); background:var(--accent); color:#050811; padding:8px 16px; border-radius:20px; font-size:12px; font-weight:800; display:none; z-index:99; box-shadow:0 4px 20px rgba(0,240,255,0.4); white-space:nowrap; }
+    .modal-bg { position:fixed; inset:0; background:rgba(5,8,17,0.86); display:none; align-items:center; justify-content:center; padding:20px; z-index:100; }
+    .modal-box { background:var(--card); border:2px solid var(--accent); border-radius:18px; padding:22px; max-width:340px; width:100%; text-align:center; box-shadow:0 0 40px rgba(0,240,255,0.25); }
+    .modal-box h3 { font-size:18px; margin-bottom:6px; }
+    .modal-box p { font-size:13px; color:var(--muted); margin-bottom:14px; }
+    .modal-amt { font-size:32px; font-weight:900; color:var(--gold); margin-bottom:16px; }
   </style>
 </head>
-<body>
+
+  <body>
 <div id="toast" class="toast"></div>
+<div id="offlineModal" class="modal-bg">
+  <div class="modal-box">
+    <h3>⚡ Rigs Mined While Away!</h3>
+    <p id="offlineSub">Your ASIC rigs kept running (up to 3h max).</p>
+    <div class="modal-amt" id="offlineAmt">+0 $FORGE</div>
+    <button class="btn" style="width:100%;padding:12px;font-size:14px;" onclick="claimOffline()">Claim $FORGE</button>
+  </div>
+</div>
 <header>
-  <div class="user-badge" id="playerName">⚡ Miner</div>
+  <div class="user-wrap">
+    <div class="user-badge" id="playerName">⚡ Miner</div>
+    <div class="rank-tag" id="rankDisplay">🥉 Bronze Miner</div>
+  </div>
   <div class="rate-pill" id="hashRateDisplay">0 H/s</div>
 </header>
 <div class="balance-box">
-  <div class="balance-label">Mined $FORGE Points</div>
+  <div class="balance-label">Mined $FORGE Balance</div>
   <div class="balance-val" id="balanceDisplay">0</div>
+  <div class="sub-stats">
+    <span>Tap: <b id="tapStat">+1</b></span>
+    <span>Blocks Found: <b id="blocksStat">0</b></span>
+    <span>Friends: <b id="refStat">0</b></span>
+  </div>
 </div>
 <div id="tab-mine" class="tab-content active">
+  <div class="block-card">
+    <div class="block-top">
+      <span id="blockNumLabel">⛏️ Pool Block #850,001</span>
+      <span id="blockRewardLabel">Reward: +250 $FORGE</span>
+    </div>
+    <div class="bar-bg"><div class="bar-fill" id="blockBar"></div></div>
+  </div>
   <div class="tap-zone">
     <div class="core-btn" id="tapCore">
       <div class="core-icon">⛏️</div>
-      <div class="core-text">OVERCLOCK</div>
+      <div class="core-text" id="coreTitle">OVERCLOCK</div>
+      <div class="core-sub" id="coreSub">TAP TO HASH</div>
     </div>
-    <div class="energy-wrap">
-      <div class="energy-top"><span>⚡ Rig Power</span><span id="energyText">500 / 500</span></div>
-      <div class="bar-bg"><div class="bar-fill" id="energyBar"></div></div>
+    <div class="action-row">
+      <button class="action-btn" id="turboBtn" onclick="activateTurbo()">🔥 2x Turbo (Ready)</button>
+      <button class="action-btn" onclick="coolDown()">❄️ Vent Heat (-25°C)</button>
+    </div>
+    <div class="gauges">
+      <div class="g-row">
+        <div class="g-top"><span>⚡ Rig Power</span><span id="energyText">500 / 500</span></div>
+        <div class="bar-bg"><div class="bar-fill" id="energyBar"></div></div>
+      </div>
+      <div class="g-row">
+        <div class="g-top"><span>🌡️ ASIC Core Temp</span><span id="tempText">38°C (Optimal)</span></div>
+        <div class="bar-bg"><div class="temp-fill" id="tempBar"></div></div>
+      </div>
     </div>
   </div>
 </div>
-<div id="tab-rigs" class="tab-content"><div id="rigList"></div></div>
+<div id="tab-rigs" class="tab-content">
+  <div class="card" style="background:rgba(0,240,255,0.06);border-color:rgba(0,240,255,0.25);">
+    <div class="card-info"><h4>⏱️ 3-Hour Auto-Mining Active</h4><p>Upgraded miners earn $FORGE offline & boost block rewards.</p></div>
+  </div>
+  <div id="rigList"></div>
+</div>
 <div id="tab-earn" class="tab-content">
   <div class="card" style="flex-direction:column;align-items:stretch;">
+    <h4>📅 Daily Check-In Streak (Day <span id="streakDayNum">1</span>)</h4>
+    <p>Log in every day to build your streak up to +25,000 $FORGE.</p>
+    <div class="streak-grid" id="streakGrid"></div>
+    <button class="btn" id="dailyBtn" style="margin-top:10px;" onclick="claimDaily()">Claim Daily Reward</button>
+  </div>
+  <div class="card" style="flex-direction:column;align-items:stretch;">
     <h4>🤝 Invite Friends (+2,500 $FORGE)</h4>
-    <p>Share your personal link. Every friend boosts your future $FORGE airdrop share.</p>
+    <p>Share your link. Every friend increases your permanent airdrop tier.</p>
     <button class="btn" style="margin-top:10px;" onclick="inviteFriend()">Share Invite Link</button>
   </div>
   <div class="card" style="flex-direction:column;align-items:stretch;">
     <h4>📢 Join Official Channel (+1,500 $FORGE)</h4>
-    <p>Subscribe to our Telegram channel for daily secret bonus codes.</p>
+    <p>Subscribe to @HashForgeOfficial for daily secret bonus codes.</p>
     <button class="btn-outline" id="channelBtn" onclick="claimChannel()">Join & Claim +1,500</button>
   </div>
   <div class="card" style="flex-direction:column;align-items:stretch;">
     <h4>🔐 Daily Secret Code (+3,000 $FORGE)</h4>
-    <p>Find today's code in our Telegram channel.</p>
+    <p>Find today's code in @HashForgeOfficial.</p>
     <input type="text" id="secretInput" class="field" placeholder="Enter secret code..." />
     <button class="btn" style="margin-top:8px;" onclick="redeemCode()">Submit Code</button>
   </div>
@@ -86,7 +156,7 @@
 <div id="tab-airdrop" class="tab-content">
   <div class="card" style="flex-direction:column;align-items:stretch;">
     <h4>🪂 $FORGE Token Launch (6-Month Roadmap)</h4>
-    <p style="margin-top:6px;line-height:1.5;">• <b>Phase 1 (Now):</b> Mine $FORGE points & upgrade ASIC rigs.<br>• <b>Phase 2:</b> Reach community milestone & snapshot.<br>• <b>Phase 3 (Month 6):</b> $FORGE Token Generation Event (TGE) on TON & Airdrop distribution.</p>
+    <p style="margin-top:6px;line-height:1.5;">• <b>Phase 1 (Now):</b> Mine $FORGE, solve blocks & upgrade ASIC rigs.<br>• <b>Phase 2:</b> Community milestone & on-chain snapshot.<br>• <b>Phase 3 (Month 6):</b> $FORGE Token Generation Event (TGE) on TON & Airdrop distribution.</p>
   </div>
   <div class="card" style="flex-direction:column;align-items:stretch;">
     <h4>💎 Connect TON Wallet for Airdrop</h4>
@@ -101,10 +171,12 @@
   <button class="nav-btn" onclick="switchTab('earn', this)"><span>🎁</span>Earn</button>
   <button class="nav-btn" onclick="switchTab('airdrop', this)"><span>🪂</span>Airdrop</button>
 </nav>
-<script>
+
+  <script>
   var APP_LINK = "https://t.me/HashForgeMiner_bot/HashForge";
   var CHANNEL_URL = "https://t.me/HashForgeOfficial";
   var DAILY_SECRET_CODE = "FORGE2026";
+  var MAX_OFFLINE_SEC = 10800;
 
   var tg = window.Telegram && window.Telegram.WebApp;
   if (tg) { tg.ready(); tg.expand(); }
@@ -115,32 +187,69 @@
     document.getElementById("playerName").innerText = "⚡ " + user.first_name;
   }
 
-  var state = JSON.parse(localStorage.getItem("hf_save_" + userId)) || {
-    points: 0, energy: 500, maxEnergy: 500, tapPower: 1,
-    rigs: new Array(5).fill(0), channelClaimed: false, usedCodes: [], wallet: ""
-  };
-  if (!Array.isArray(state.rigs) || state.rigs.length < 5) state.rigs = new Array(5).fill(0);
+  var state = JSON.parse(localStorage.getItem("hf_save_" + userId)) || {};
+  state.points = state.points || 0;
+  state.energy = typeof state.energy === "number" ? state.energy : 500;
+  state.maxEnergy = state.maxEnergy || 500;
+  state.tapPower = state.tapPower || 1;
+  if (!Array.isArray(state.rigs) || state.rigs.length < 7) state.rigs = new Array(7).fill(0);
+  state.channelClaimed = !!state.channelClaimed;
+  if (!Array.isArray(state.usedCodes)) state.usedCodes = new Array();
+  state.wallet = state.wallet || "";
+  state.blocksFound = state.blocksFound || 0;
+  state.blockProg = state.blockProg || 0;
+  state.invites = state.invites || 0;
+  state.streak = state.streak || 0;
+  state.lastDaily = state.lastDaily || "";
+  state.temp = typeof state.temp === "number" ? state.temp : 38;
+
   if (state.wallet) document.getElementById("walletInput").value = state.wallet;
   if (state.channelClaimed) {
-    var b = document.getElementById("channelBtn");
-    b.innerText = "Claimed ✅"; b.disabled = true;
+    var cb = document.getElementById("channelBtn");
+    cb.innerText = "Claimed ✅"; cb.disabled = true;
   }
 
-  var rigCatalog = [
-    { name: "USB Stick Miner", baseCost: 50, hps: 1, icon: "🔌" },
-    { name: "Mini NerdMiner ESP32", baseCost: 250, hps: 5, icon: "📟" },
-    { name: "Bitaxe Gamma ASIC", baseCost: 1200, hps: 25, icon: "⚙️" },
-    { name: "Hydro-Cooled S21 Rack", baseCost: 6000, hps: 140, icon: "❄️" },
-    { name: "Quantum Mining Farm", baseCost: 30000, hps: 800, icon: "⚛️" }
-  ];
+  var rigCatalog = new Array(
+    { name: "USB Stick Miner", baseCost: 50, hps: 1, type: "rig", icon: "🔌" },
+    { name: "Mini NerdMiner ESP32", baseCost: 250, hps: 5, type: "rig", icon: "📟" },
+    { name: "Bitaxe Gamma ASIC", baseCost: 1200, hps: 25, type: "rig", icon: "⚙️" },
+    { name: "Hydro-Cooled S21 Rack", baseCost: 6000, hps: 140, type: "rig", icon: "❄️" },
+    { name: "Quantum Mining Farm", baseCost: 30000, hps: 800, type: "rig", icon: "⚛️" },
+    { name: "Power Bank (+250 Max Power)", baseCost: 200, hps: 0, type: "power", icon: "🔋" },
+    { name: "Cryo Heatsink (Faster Cooling)", baseCost: 300, hps: 0, type: "cool", icon: "🧊" }
+  );
 
-  function getHps() {
+  var turboUntil = 0;
+  var turboCooldownUntil = 0;
+  var overheated = false;
+
+  function isTurbo() { return Date.now() < turboUntil; }
+
+  function getBaseHps() {
     var total = 0;
-    for (var i = 0; i < rigCatalog.length; i++) total += rigCatalog[i].hps * (state.rigs[i] || 0);
+    for (var i = 0; i < 5; i++) total += rigCatalog[i].hps * (state.rigs[i] || 0);
     return total;
   }
 
-  function save() { localStorage.setItem("hf_save_" + userId, JSON.stringify(state)); }
+  function getHps() { return getBaseHps() * (isTurbo() ? 2 : 1); }
+
+  function getTapVal() {
+    var base = 1 + (state.rigs[5] || 0) + Math.floor(getBaseHps() * 0.05);
+    return base * (isTurbo() ? 2 : 1);
+  }
+
+  function getRank(pts) {
+    if (pts >= 1000000) return "👑 Diamond Whale";
+    if (pts >= 250000) return "💎 Platinum Farm";
+    if (pts >= 50000) return "🥇 Gold Validator";
+    if (pts >= 5000) return "🥈 Silver Operator";
+    return "🥉 Bronze Miner";
+  }
+
+  function save() {
+    state.lastSeen = Date.now();
+    localStorage.setItem("hf_save_" + userId, JSON.stringify(state));
+  }
 
   function showToast(msg) {
     var t = document.getElementById("toast");
@@ -148,11 +257,110 @@
     setTimeout(function() { t.style.display = "none"; }, 2200);
   }
 
+  var pendingOffline = 0;
+  function checkOffline() {
+    var hps = getBaseHps();
+    if (!state.lastSeen || hps <= 0) { save(); return; }
+    var elapsedSec = Math.floor((Date.now() - state.lastSeen) / 1000);
+    if (elapsedSec >= 30) {
+      var cappedSec = Math.min(elapsedSec, MAX_OFFLINE_SEC);
+      pendingOffline = cappedSec * hps;
+      var mins = Math.floor(cappedSec / 60);
+      var hrs = Math.floor(mins / 60);
+      var timeLabel = hrs > 0 ? (hrs + "h " + (mins % 60) + "m") : (mins + "m");
+      document.getElementById("offlineSub").innerText = "Your rigs mined for " + timeLabel + " while away (3h cap).";
+      document.getElementById("offlineAmt").innerText = "+" + pendingOffline.toLocaleString() + " $FORGE";
+      document.getElementById("offlineModal").style.display = "flex";
+    }
+    save();
+  }
+
+  function claimOffline() {
+    if (pendingOffline > 0) {
+      state.points += pendingOffline;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      showToast("⚡ Claimed +" + pendingOffline.toLocaleString() + " $FORGE!");
+      pendingOffline = 0;
+    }
+    document.getElementById("offlineModal").style.display = "none";
+    save(); updateUI();
+  }
+
+  function advanceBlock(work) {
+    var blockTarget = 100 + (state.blocksFound * 25);
+    state.blockProg += work;
+    if (state.blockProg >= blockTarget) {
+      state.blockProg = 0;
+      state.blocksFound += 1;
+      var reward = 250 + (getBaseHps() * 10);
+      state.points += reward;
+      if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+      showToast("🎉 BLOCK SOLVED! +" + reward.toLocaleString() + " $FORGE");
+    }
+  }
   function updateUI() {
     document.getElementById("balanceDisplay").innerText = Math.floor(state.points).toLocaleString();
     document.getElementById("hashRateDisplay").innerText = getHps().toLocaleString() + " H/s";
+    document.getElementById("rankDisplay").innerText = getRank(state.points);
+    document.getElementById("tapStat").innerText = "+" + getTapVal();
+    document.getElementById("blocksStat").innerText = state.blocksFound;
+    document.getElementById("refStat").innerText = state.invites;
+
+    var blockTarget = 100 + (state.blocksFound * 25);
+    var blockReward = 250 + (getBaseHps() * 10);
+    document.getElementById("blockNumLabel").innerText = "⛏️ Pool Block #" + (850001 + state.blocksFound).toLocaleString();
+    document.getElementById("blockRewardLabel").innerText = "Reward: +" + blockReward.toLocaleString() + " $FORGE";
+    document.getElementById("blockBar").style.width = Math.min(100, (state.blockProg / blockTarget) * 100) + "%";
+
     document.getElementById("energyText").innerText = Math.floor(state.energy) + " / " + state.maxEnergy;
     document.getElementById("energyBar").style.width = ((state.energy / state.maxEnergy) * 100) + "%";
+
+    var tPct = Math.min(100, Math.max(0, ((state.temp - 30) / 65) * 100));
+    document.getElementById("tempBar").style.width = tPct + "%";
+    var status = overheated ? "OVERHEATED!" : (state.temp > 75 ? "Hot" : "Optimal");
+    document.getElementById("tempText").innerText = Math.round(state.temp) + "°C (" + status + ")";
+
+    var core = document.getElementById("tapCore");
+    var tBtn = document.getElementById("turboBtn");
+    if (overheated) {
+      core.className = "core-btn hot";
+      document.getElementById("coreTitle").innerText = "COOLING DOWN";
+      document.getElementById("coreSub").innerText = "TAP VENT HEAT";
+    } else if (isTurbo()) {
+      core.className = "core-btn turbo";
+      document.getElementById("coreTitle").innerText = "2X TURBO ACTIVE";
+      document.getElementById("coreSub").innerText = Math.ceil((turboUntil - Date.now()) / 1000) + "s LEFT";
+      tBtn.className = "action-btn active-boost";
+      tBtn.innerText = "🔥 2x Active (" + Math.ceil((turboUntil - Date.now()) / 1000) + "s)";
+    } else {
+      core.className = "core-btn";
+      document.getElementById("coreTitle").innerText = "OVERCLOCK";
+      document.getElementById("coreSub").innerText = "TAP TO HASH";
+      tBtn.className = "action-btn";
+      if (Date.now() < turboCooldownUntil) {
+        tBtn.innerText = "⏳ Turbo (" + Math.ceil((turboCooldownUntil - Date.now()) / 1000) + "s)";
+      } else {
+        tBtn.innerText = "🔥 2x Turbo (Ready)";
+      }
+    }
+  }
+
+  function activateTurbo() {
+    if (isTurbo()) return;
+    if (Date.now() < turboCooldownUntil) return showToast("Turbo recharging...");
+    turboUntil = Date.now() + 20000;
+    turboCooldownUntil = Date.now() + 60000;
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    showToast("🔥 2X HASHPOWER ACTIVATED FOR 20s!");
+    updateUI();
+  }
+
+  function coolDown() {
+    state.temp = Math.max(35, state.temp - 25);
+    if (state.temp < 70) overheated = false;
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("medium");
+    showToast("❄️ Core vented to " + Math.round(state.temp) + "°C!");
+    updateUI();
   }
 
   function renderRigs() {
@@ -161,10 +369,11 @@
     for (var idx = 0; idx < rigCatalog.length; idx++) {
       var rig = rigCatalog[idx];
       var lvl = state.rigs[idx] || 0;
-      var cost = Math.floor(rig.baseCost * Math.pow(1.45, lvl));
+      var cost = Math.floor(rig.baseCost * Math.pow(1.48, lvl));
+      var desc = rig.type === "rig" ? ("+" + rig.hps + " H/s") : (rig.type === "power" ? "+250 Max Power" : "-25% Heat Buildup");
       var div = document.createElement("div");
       div.className = "card";
-      div.innerHTML = '<div class="card-info"><h4>' + rig.icon + ' ' + rig.name + ' <span style="color:var(--accent)">Lv.' + lvl + '</span></h4><p>+' + rig.hps + ' H/s • Cost: ' + cost.toLocaleString() + ' $FORGE</p></div><button class="btn" onclick="buyRig(' + idx + ',' + cost + ')">Upgrade</button>';
+      div.innerHTML = '<div class="card-info"><h4>' + rig.icon + ' ' + rig.name + ' <span style="color:var(--accent)">Lv.' + lvl + '</span></h4><p>' + desc + ' • Cost: ' + cost.toLocaleString() + ' $FORGE</p></div><button class="btn" onclick="buyRig(' + idx + ',' + cost + ')">Upgrade</button>';
       list.appendChild(div);
     }
   }
@@ -173,32 +382,80 @@
     if (state.points < cost) return showToast("Not enough $FORGE!");
     state.points -= cost;
     state.rigs[idx] = (state.rigs[idx] || 0) + 1;
-    state.tapPower = 1 + Math.floor(getHps() * 0.05);
+    if (rigCatalog[idx].type === "power") {
+      state.maxEnergy += 250;
+      state.energy = state.maxEnergy;
+    }
     if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
     save(); renderRigs(); updateUI();
   }
 
   document.getElementById("tapCore").addEventListener("pointerdown", function(e) {
+    if (overheated) return showToast("Core overheated! Tap Vent Heat ❄️");
     if (state.energy < 1) return showToast("Out of power! Wait to recharge.");
     state.energy -= 1;
-    state.points += state.tapPower;
+    var gain = getTapVal();
+    state.points += gain;
+    var heatGain = Math.max(0.3, 1.3 - ((state.rigs[6] || 0) * 0.15));
+    state.temp = Math.min(95, state.temp + heatGain);
+    if (state.temp >= 95) {
+      overheated = true;
+      showToast("🌡️ THERMAL THROTTLE! Tap Vent Heat!");
+    }
+    advanceBlock(1);
     if (tg && tg.HapticFeedback) tg.HapticFeedback.impactOccurred("light");
     var floater = document.createElement("div");
     floater.className = "float-num";
-    floater.innerText = "+" + state.tapPower;
+    floater.innerText = "+" + gain;
     floater.style.left = (e.clientX - 10) + "px";
     floater.style.top = (e.clientY - 20) + "px";
     document.body.appendChild(floater);
-    setTimeout(function() { floater.remove(); }, 800);
+    setTimeout(function() { floater.remove(); }, 750);
     updateUI();
   });
 
+  var dailyRewards = new Array(500, 1000, 2000, 4000, 7500, 12000, 25000);
+  function renderStreak() {
+    var today = new Date().toDateString();
+    var claimedToday = state.lastDaily === today;
+    var currentIdx = state.streak % 7;
+    document.getElementById("streakDayNum").innerText = (state.streak + (claimedToday ? 0 : 1));
+    var grid = document.getElementById("streakGrid");
+    grid.innerHTML = "";
+    for (var d = 0; d < 7; d++) {
+      var pill = document.createElement("div");
+      var cls = "day-pill";
+      if (d < currentIdx || (claimedToday && d === currentIdx)) cls += " done";
+      else if (!claimedToday && d === currentIdx) cls += " today";
+      pill.className = cls;
+      var label = dailyRewards[d] >= 1000 ? (dailyRewards[d]/1000) + "k" : dailyRewards[d];
+      pill.innerHTML = "D" + (d + 1) + "<br><b>" + label + "</b>";
+      grid.appendChild(pill);
+    }
+    var btn = document.getElementById("dailyBtn");
+    if (claimedToday) { btn.innerText = "Checked In Today ✅"; btn.disabled = true; }
+    else { btn.innerText = "Claim +" + dailyRewards[currentIdx].toLocaleString() + " $FORGE"; btn.disabled = false; }
+  }
+
+  function claimDaily() {
+    var today = new Date().toDateString();
+    if (state.lastDaily === today) return;
+    var reward = dailyRewards[state.streak % 7];
+    state.points += reward;
+    state.streak += 1;
+    state.lastDaily = today;
+    if (tg && tg.HapticFeedback) tg.HapticFeedback.notificationOccurred("success");
+    save(); renderStreak(); updateUI();
+    showToast("📅 Daily Reward: +" + reward.toLocaleString() + " $FORGE!");
+  }
+
   function inviteFriend() {
     var inviteLink = APP_LINK + "?startapp=ref_" + userId;
-    var text = encodeURIComponent("⛏️ Join me on HashForge! Mine $FORGE before the token launch!");
+    var text = encodeURIComponent("⛏️ Join me on HashForge! Solve blocks & mine $FORGE before the TON token launch!");
     var shareUrl = "https://t.me/share/url?url=" + encodeURIComponent(inviteLink) + "&text=" + text;
     if (tg) tg.openTelegramLink(shareUrl); else window.open(shareUrl, "_blank");
-    state.points += 2500; save(); updateUI();
+    state.points += 2500; state.invites += 1;
+    save(); updateUI();
     showToast("+2,500 $FORGE Invite Bonus!");
   }
 
@@ -218,7 +475,7 @@
     if (val === DAILY_SECRET_CODE) {
       state.usedCodes.push(val); state.points += 3000;
       save(); updateUI(); showToast("🎉 +3,000 $FORGE Unlocked!");
-    } else { showToast("Invalid code! Check our channel."); }
+    } else { showToast("Invalid code! Check @HashForgeOfficial."); }
   }
 
   function saveWallet() {
@@ -233,16 +490,26 @@
     document.getElementById("tab-" + tab).classList.add("active");
     btn.classList.add("active");
     if (tab === "rigs") renderRigs();
+    if (tab === "earn") renderStreak();
   }
 
   setInterval(function() {
     var hps = getHps();
-    if (hps > 0) state.points += hps;
-    if (state.energy < state.maxEnergy) state.energy = Math.min(state.maxEnergy, state.energy + 2);
+    if (hps > 0) {
+      state.points += hps;
+      advanceBlock(Math.max(1, Math.ceil(hps / 5)));
+    }
+    if (state.energy < state.maxEnergy) state.energy = Math.min(state.maxEnergy, state.energy + 3);
+    var coolRate = 2 + ((state.rigs[6] || 0) * 1.2);
+    if (state.temp > 38) state.temp = Math.max(38, state.temp - coolRate);
+    if (overheated && state.temp <= 65) overheated = false;
     save(); updateUI();
   }, 1000);
 
-  renderRigs(); updateUI();
+  checkOffline();
+  renderRigs();
+  renderStreak();
+  updateUI();
 </script>
 </body>
 </html>
